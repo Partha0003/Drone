@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResQ-AI — Disaster Perception Module</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Leaflet.js for Interactive Mission Map (STEP 8) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="/static/style.css?v=step12_1">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <div class="logo-icon">
+          <!-- Drone / Rescue Radar Icon -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" stroke="#00e673"/>
+            <circle cx="12" cy="12" r="3" fill="#00e673"/>
+            <line x1="12" y1="2" x2="12" y2="6" stroke="#00e673"/>
+            <line x1="12" y1="18" x2="12" y2="22" stroke="#00e673"/>
+            <line x1="2" y1="12" x2="6" y2="12" stroke="#00e673"/>
+            <line x1="18" y1="12" x2="22" y2="12" stroke="#00e673"/>
+          </svg>
+        </div>
+        <div>
+          <span class="logo-name">RESQ-AI</span>
+          <span class="logo-subtitle">Disaster Perception Module</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-right">
+      {% if session.get('username') %}
+      <div class="user-session-pill">
+        <span class="user-role-label">{{ session.get('display_name', 'Operator') }}</span>
+        <span class="user-name-label">({{ session.get('username') }})</span>
+        <a href="/logout" class="user-logout-link" title="Sign Out">Logout</a>
+      </div>
+      {% endif %}
+      <div class="header-badge" id="system-badge">
+        <span class="pulse-dot" id="pulse-dot"></span>
+        <span id="system-status-text">Monitoring</span>
+      </div>
+      <div class="header-meta">
+        <span class="meta-tag">CPU Mode</span>
+        <span class="meta-divider"></span>
+        <span class="meta-item">Dual YOLO (v8n + v8m)</span>
+        <span class="meta-divider"></span>
+        <span class="meta-item">416×416</span>
+        <span class="meta-divider"></span>
+        <span class="meta-item" id="fps-display">-- fps</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main layout -->
+  <main class="main">
+
+    <!-- Feed Section -->
+    <section class="feed-section">
+      <div class="feed-header">
+        <span class="feed-label">
+          <span class="rec-dot"></span>
+          ACTIVE PERCEPTION STREAM
+        </span>
+        <div class="feed-header-actions">
+          <span class="conf-badge">Threshold: <strong>50%</strong></span>
+          <span class="feed-time" id="feed-time">--:--:--</span>
+        </div>
+      </div>
+
+      <div class="feed-wrap">
+        <img src="/video_feed" alt="Perception stream" class="feed-img" id="feed-img">
+
+        <!-- Static Test Result Preview Overlay (if testing sample or upload) -->
+        <div class="sample-preview-wrap" id="sample-preview-wrap" style="display:none;">
+          <img id="sample-preview-img" class="feed-img" alt="Test preview">
+          <button class="close-preview-btn" onclick="closeSamplePreview()">✕ Return to Live Feed</button>
+        </div>
+
+        <!-- Alert overlay banner -->
+        <div class="alert-overlay" id="alert-overlay">
+          <div class="alert-banner" id="alert-banner">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span id="alert-text">EVENT DETECTED</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Test Bar for Image Testing (STEP 17A: Simulated Drone Image -> Incident) -->
+      <div class="quick-test-bar">
+        <div style="display:flex; align-items:center; justify-content:space-between; width:100%; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="test-label">🧪 Quick Test Pipeline:</span>
+            <span class="badge-sim-proto" style="background:rgba(56,189,248,0.15); color:#38bdf8; border:1px solid rgba(56,189,248,0.35); font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px;">PROTOTYPE — SIMULATED DRONE CAPTURE</span>
+          </div>
+          <span style="font-size:11px; color:#94a3b8;">Deterministic Prototype GPS Telemetry</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button class="test-btn" onclick="runSampleTest('person')">👤 Test Person</button>
+          <button class="test-btn" onclick="runSampleTest('fire')">🔥 Test Fire</button>
+          <button class="test-btn" onclick="runSampleTest('both')">🚨 Test Person & Fire</button>
+          <label class="test-btn upload-btn">
+            📁 Upload Image
+            <input type="file" id="image-upload-input" accept="image/*" style="display:none;" onchange="handleImageUpload(event)">
+          </label>
+        </div>
+        <div id="test-status-msg" class="test-status-msg" style="margin-top:6px; font-size:12px;"></div>
+      </div>
+
+      <!-- Mission Map Section (STEP 8) -->
+      <div class="mission-map-section">
+        <div class="map-header">
+          <div class="map-header-left">
+            <span class="map-icon">🗺️</span>
+            <span class="map-title">MISSION MAP — GEOLOCATED INCIDENTS</span>
+          </div>
+          <div class="map-legend">
+            <span class="legend-item"><span class="legend-dot drone-dot"></span> Drone</span>
+            <span class="legend-item"><span class="legend-dot survivor-dot"></span> Potential Survivor</span>
+            <span class="legend-item"><span class="legend-dot fire-dot"></span> Fire</span>
+            <span class="legend-item"><span class="legend-dot smoke-dot"></span> Smoke</span>
+            <span class="legend-tag">SIMULATED GPS</span>
+          </div>
+        </div>
+
+        <div id="mission-map" class="mission-map-container"></div>
+
+        <div class="map-footer-bar">
+          <div class="drone-loc-info">
+            <span class="loc-label">DRONE POSITION:</span>
+            <span class="loc-val mono" id="map-drone-pos">13.0827° N, 80.2707° E</span>
+            <span class="loc-divider">•</span>
+            <span class="loc-label">ALTITUDE:</span>
+            <span class="loc-val mono" id="map-drone-alt">120.0 m</span>
+            <span class="loc-divider">•</span>
+            <span class="loc-label">LOCATION MODE:</span>
+            <span class="loc-val mode-sim">SIMULATED GPS (APPROX. REFERENCE)</span>
+          </div>
+          <div class="map-actions">
+            <button class="map-btn" onclick="centerMapOnDrone()" title="Center Map on Drone">🎯 Center Drone</button>
+            <button class="map-btn" onclick="clearMapIncidents()" title="Reset Incident Markers">🗑️ Clear Incidents</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+      <!-- Status card -->
+      <div class="card status-card" id="status-card">
+        <div class="card-label">Threat & Survivor Status</div>
+        <div class="status-main">
+          <div class="status-icon-wrap" id="status-icon-wrap">
+            <!-- Clear Icon -->
+            <svg id="icon-clear" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            <!-- Survivor Icon -->
+            <svg id="icon-survivor" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="display:none">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <!-- Fire Icon -->
+            <svg id="icon-fire" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="display:none">
+              <path d="M12 2c0 0-4 4-4 8a4 4 0 0 0 8 0c0-2-2-4-2-4s1 2-1 3c0 0 1-2-1-4"/>
+            </svg>
+            <!-- Smoke Icon -->
+            <svg id="icon-smoke" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="display:none">
+              <path d="M8 16c0 0 0-4 4-4s4-4 4-4"/><path d="M4 16c0 0 0-6 6-8"/><path d="M12 16v4"/><path d="M8 20h8"/>
+            </svg>
+          </div>
+          <div>
+            <div class="status-label" id="status-label">All clear</div>
+            <div class="status-sub" id="status-sub">No threats or survivors detected</div>
+          </div>
+        </div>
+
+        <!-- Semantic Safety Notice -->
+        <div class="semantic-notice">
+          <span class="notice-icon">ℹ️</span>
+          <span><strong>Semantic Notice:</strong> "Potential Survivor" indicates human presence detected via on-device AI; vital status is unconfirmed.</span>
+        </div>
+      </div>
+
+      <!-- Risk Assessment Card (STEP 9) -->
+      <div class="card risk-card" id="risk-card">
+        <div class="card-header-row">
+          <div class="card-label">RISK ASSESSMENT</div>
+          <span class="risk-level-badge risk-low" id="risk-badge">LOW</span>
+        </div>
+
+        <div class="risk-main">
+          <div class="risk-score-wrap">
+            <div class="risk-score-val" id="risk-score">0</div>
+            <div class="risk-score-denom">/ 100</div>
+          </div>
+          <div class="risk-meta">
+            <div class="risk-meter-bar">
+              <div class="risk-meter-fill" id="risk-meter-fill" style="width: 0%;"></div>
+            </div>
+            <div class="risk-scale-labels">
+              <span>LOW</span>
+              <span>MED</span>
+              <span>HIGH</span>
+              <span>CRIT</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="risk-reason-box" id="risk-reason">
+          No active survivor or hazard detections in current observation window.
+        </div>
+
+        <div class="risk-factors-row">
+          <span class="risk-factors-label">FACTORS:</span>
+          <div class="risk-factors-chips" id="risk-factors-chips">
+            <span class="factor-chip none">None</span>
+          </div>
+        </div>
+
+        <div class="risk-disclaimer-note">
+          ⚠️ Prototype Rule-Based Risk Assessment (Decision-Support Only — Not a Medical Evaluation)
+        </div>
+      </div>
+
+      <!-- Operational Priority Card (STEP 10) -->
+      <div class="card priority-card" id="priority-card">
+        <div class="card-header-row">
+          <div class="card-label">OPERATIONAL TRIAGE PRIORITY</div>
+          <span class="priority-badge p4" id="priority-badge">P4 — LOW</span>
+        </div>
+
+        <div class="priority-main">
+          <div class="priority-score-wrap">
+            <div class="priority-tier-val" id="priority-tier">P4</div>
+            <div class="priority-score-val mono" id="priority-score">0 / 100</div>
+          </div>
+          <div class="priority-meta">
+            <div class="priority-action-label" id="priority-action-label">ROUTINE MONITORING</div>
+            <div class="priority-meter-bar">
+              <div class="priority-meter-fill" id="priority-meter-fill" style="width: 0%;"></div>
+            </div>
+            <div class="priority-scale-labels">
+              <span>P4</span>
+              <span>P3</span>
+              <span>P2</span>
+              <span>P1</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="priority-reason-box" id="priority-reason">
+          No active survivor or hazard detections requiring response dispatch.
+        </div>
+
+        <div class="priority-disclaimer-note">
+          ⚡ Prototype Rule-Based Priority (Operational Action Triage)
+        </div>
+      </div>
+
+      <!-- Detection Counts Grid -->
+      <div class="card">
+        <div class="card-label">Detection Counts (Current Frame / Session)</div>
+        <div class="counts-grid">
+          <div class="count-card survivor-card">
+            <div class="count-header">
+              <span class="count-icon">👤</span>
+              <span class="count-title">Potential Survivors</span>
+            </div>
+            <div class="count-value" id="count-survivors">0</div>
+            <div class="count-sub" id="sub-survivors">0 in current view</div>
+          </div>
+
+          <div class="count-card fire-card">
+            <div class="count-header">
+              <span class="count-icon">🔥</span>
+              <span class="count-title">Fire Detections</span>
+            </div>
+            <div class="count-value" id="count-fire">0</div>
+            <div class="count-sub" id="sub-fire">0 in current view</div>
+          </div>
+
+          <div class="count-card smoke-card">
+            <div class="count-header">
+              <span class="count-icon">💨</span>
+              <span class="count-title">Smoke Detections</span>
+            </div>
+            <div class="count-value" id="count-smoke">0</div>
+            <div class="count-sub" id="sub-smoke">0 in current view</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active detections list -->
+      <div class="card">
+        <div class="card-label">Active Accepted Detections (conf ≥ 50%)</div>
+        <ul class="det-list" id="det-list">
+          <li class="det-empty">No active detections above 50% threshold</li>
+        </ul>
+      </div>
+
+      <!-- Standardized Incident Packets / Active Incidents (STEP 11) -->
+      <div class="card incident-registry-card" id="incident-registry-card">
+        <div class="card-header-row">
+          <div class="card-label">ACTIVE INCIDENTS (DATA PACKETS)</div>
+          <span class="incident-count-badge" id="incident-count-badge">0 REGISTERED</span>
+        </div>
+        <div class="incidents-list" id="incidents-list">
+          <div class="incident-item-empty">No active incidents in registry</div>
+        </div>
+      </div>
+
+      <!-- Drone Telemetry Card (STEP 7) -->
+      <div class="card telemetry-card">
+        <div class="card-header-row">
+          <div class="card-label">Drone Telemetry</div>
+          <span class="telemetry-source-badge" id="telemetry-source">SIMULATED</span>
+        </div>
+        <div class="telemetry-grid">
+          <div class="telemetry-item full-width">
+            <span class="telem-label">GPS COORDINATES</span>
+            <span class="telem-val mono" id="telem-gps">13.0827, 80.2707</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telem-label">ALTITUDE</span>
+            <span class="telem-val mono" id="telem-alt">120.0 m</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telem-label">SPEED</span>
+            <span class="telem-val mono" id="telem-speed">12.0 m/s</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telem-label">HEADING</span>
+            <span class="telem-val mono" id="telem-heading">87°</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telem-label">IMU (R / P / Y)</span>
+            <span class="telem-val mono" id="telem-imu">2° / -1° / 87°</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- System & Model Specs -->
+      <div class="card">
+        <div class="card-label">Perception Architecture</div>
+        <div class="model-info">
+          <div class="info-row"><span>Person Detector</span><span class="mono">YOLOv8n (COCO Person)</span></div>
+          <div class="info-row"><span>Hazard Detector</span><span class="mono">YOLOv8m (Fire + Smoke)</span></div>
+          <div class="info-row"><span>Inference Device</span><span class="mono badge-cpu">Intel CPU (No CUDA)</span></div>
+          <div class="info-row"><span>Central Confidence</span><span class="mono">50% (Strict Reject)</span></div>
+          <div class="info-row"><span>Input Resolution</span><span class="mono">416 × 416 (Optimized)</span></div>
+          <div class="info-row"><span>Persistent Storage</span><span class="mono" style="color:#a78bfa;">SQLite (data/resq_ai.db)</span></div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script src="/static/main.js?v=step12_1"></script>
+</body>
+</html>

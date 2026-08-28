@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mission Operator — ResQ-AI Command Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v=step13_1">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: var(--bg-dark, #0b0b0f);
+      margin: 0;
+      font-family: var(--font-sans, 'Inter', sans-serif);
+      color: #e2e8f0;
+    }
+    .portal-card {
+      width: 100%;
+      max-width: 520px;
+      background: #14141d;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-top: 3px solid #00e673;
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+    }
+    .portal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .portal-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+    .role-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: rgba(0, 230, 115, 0.18);
+      color: #00e673;
+      border: 1px solid rgba(0, 230, 115, 0.4);
+    }
+    .info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .info-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0d0d14;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .info-label {
+      font-size: 12px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .info-val {
+      font-weight: 600;
+      font-size: 13px;
+      color: #ffffff;
+    }
+    .btn-action-primary {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      background: #00e673;
+      color: #050508;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 12px;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: background 0.15s ease;
+      margin-bottom: 10px;
+    }
+    .btn-action-primary:hover {
+      background: #00cc66;
+    }
+    .btn-logout {
+      display: block;
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+      text-decoration: none;
+      padding: 8px;
+      transition: color 0.15s ease;
+    }
+    .btn-logout:hover {
+      color: #ef4444;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="portal-card">
+    <div class="portal-header">
+      <div>
+        <h1 class="portal-title">ResQ-AI Mission Portal</h1>
+        <div style="font-size: 12px; color: #94a3b8; margin-top: 3px;">Edge-AI Drone Perception Console</div>
+      </div>
+      <span class="role-badge">MISSION OPERATOR</span>
+    </div>
+
+    <div class="info-list">
+      <div class="info-item">
+        <span class="info-label">Logged In As</span>
+        <span class="info-val">{{ session.get('display_name', 'Mission Operator') }} (<span style="color:#38bdf8;">{{ session.get('username') }}</span>)</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Operational Role</span>
+        <span class="info-val">MISSION OPERATOR</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Subsystem Status</span>
+        <span class="info-val" style="color:#00e673;">● AI Perception Monitoring Active</span>
+      </div>
+    </div>
+
+    <a href="/monitoring" class="btn-action-primary">Open AI Monitoring Dashboard</a>
+    <a href="/logout" class="btn-logout">Sign Out (Logout)</a>
+  </div>
+
+</body>
+</html>

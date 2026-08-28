@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>403 Unauthorized — ResQ-AI Command System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: #0b0b0f;
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      color: #e2e8f0;
+    }
+    .error-card {
+      width: 100%;
+      max-width: 460px;
+      background: #14141d;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      border-top: 3px solid #ef4444;
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+    .error-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+    .error-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #f87171;
+      margin: 0 0 8px 0;
+    }
+    .error-desc {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.5;
+      margin: 0 0 24px 0;
+    }
+    .btn-return {
+      display: inline-block;
+      background: #20202e;
+      color: #e2e8f0;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 10px 20px;
+      border-radius: 6px;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: background 0.15s ease;
+    }
+    .btn-return:hover {
+      background: #38bdf8;
+      color: #0b0b0f;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="error-card">
+    <div class="error-icon">🚫</div>
+    <h1 class="error-title">403 — Access Denied</h1>
+    <p class="error-desc">
+      Your current role (<strong>{{ user_role }}</strong>) does not have authorization to access this operational console.
+      This route is strictly restricted to <strong>{{ required_role }}</strong>.
+    </p>
+    <a href="/login" class="btn-return">Return to Authorized Portal</a>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,23 @@
+dataset/
+data/
+runs/
+__pycache__/
+*.pyc
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Databases and temporary test artifacts
+*.db
+*.sqlite
+*.sqlite3
+test/temp_db/
+test/temp_db_step17a/
+test/temp_db*/
+
